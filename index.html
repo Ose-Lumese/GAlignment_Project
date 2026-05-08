@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GlobalAlignment — Needleman–Wunsch</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- ── Header ─────────────────────────────────────────── -->
+  <header>
+    <div class="header-left">
+      <div class="app-badge">Bioinformatics Tool</div>
+      <h1 class="app-title">Global<span>Alignment</span></h1>
+      <p class="app-subtitle">Needleman–Wunsch · Dynamic Programming · Global Sequence Alignment</p>
+    </div>
+    <div class="header-right">
+      <span class="algo-chip">O(mn) DP Algorithm</span>
+      <span class="algo-chip">DNA · RNA · Protein</span>
+    </div>
+  </header>
+
+  <!-- ── Main Content ───────────────────────────────────── -->
+  <div class="main-grid">
+
+    <!-- ── Input Panel ────────────────────────────────── -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Sequence Input</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="spinner" class="spinner"></span>
+          <button class="btn btn-secondary" id="clearBtn">Clear</button>
+        </div>
+      </div>
+      <div class="panel-body">
+
+        <!-- Sample sequences -->
+        <div style="margin-bottom:16px;">
+          <div style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">
+            Sample Sequences
+          </div>
+          <div class="samples-row" id="samplesRow"></div>
+        </div>
+
+        <!-- Sequence inputs -->
+        <div class="input-grid">
+          <div class="input-group">
+            <label class="input-label">
+              <span class="seq-num">1</span>
+              Sequence One
+            </label>
+            <textarea
+              id="seq1"
+              class="seq-textarea"
+              placeholder="e.g. ATGCTAGCTA"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            ></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="error-msg" id="err1"></div>
+              <div class="seq-counter" id="cnt1">0 chars</div>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label">
+              <span class="seq-num">2</span>
+              Sequence Two
+            </label>
+            <textarea
+              id="seq2"
+              class="seq-textarea"
+              placeholder="e.g. ATGGATCGTA"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            ></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="error-msg" id="err2"></div>
+              <div class="seq-counter" id="cnt2">0 chars</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alignment settings -->
+        <div class="settings-row">
+          <div class="setting-item">
+            <label class="setting-label" for="matchScore">Match Score</label>
+            <input id="matchScore" class="setting-input" type="number" value="1" step="1" />
+          </div>
+          <div class="setting-item">
+            <label class="setting-label" for="mismatchPen">Mismatch Penalty</label>
+            <input id="mismatchPen" class="setting-input" type="number" value="-1" step="1" />
+          </div>
+          <div class="setting-item">
+            <label class="setting-label" for="gapPen">Gap Penalty</label>
+            <input id="gapPen" class="setting-input" type="number" value="-1" step="1" />
+          </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="action-row">
+          <button class="btn btn-primary" id="runBtn">
+            <span class="btn-run-icon"></span>
+            Run Alignment
+          </button>
+          <button class="btn btn-ghost" id="exportBtn" disabled>
+            ↓ Export .txt
+          </button>
+          <span style="font-size:10px;color:var(--text-dim);align-self:center;margin-left:auto;">
+            Ctrl+Enter to run
+          </span>
+        </div>
+
+      </div>
+    </div><!-- /Input Panel -->
+
+    <!-- ── Results Section ────────────────────────────── -->
+    <div id="results-section">
+      <div class="panel">
+
+        <!-- Tab bar -->
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="alignment">Alignment</button>
+          <button class="tab-btn" data-tab="matrix">Score Matrix</button>
+        </div>
+
+        <!-- ── Alignment Tab ─────────────────────────── -->
+        <div class="tab-pane active" id="tab-alignment">
+
+          <!-- Score cards -->
+          <div class="score-cards">
+            <div class="score-card">
+              <span class="score-card-label">Alignment Score</span>
+              <span class="score-card-value cyan" id="cardScore">—</span>
+            </div>
+            <div class="score-card">
+              <span class="score-card-label">Similarity</span>
+              <span class="score-card-value green" id="cardSim">—</span>
+            </div>
+            <div class="score-card">
+              <span class="score-card-label">Matches</span>
+              <span class="score-card-value green" id="cardMatch">—</span>
+            </div>
+            <div class="score-card">
+              <span class="score-card-label">Mismatches</span>
+              <span class="score-card-value red" id="cardMismatch">—</span>
+            </div>
+            <div class="score-card">
+              <span class="score-card-label">Gaps</span>
+              <span class="score-card-value amber" id="cardGap">—</span>
+            </div>
+            <div class="score-card">
+              <span class="score-card-label">Align Length</span>
+              <span class="score-card-value purple" id="cardLen">—</span>
+            </div>
+          </div>
+
+          <!-- Similarity bar -->
+          <div class="sim-bar-wrap">
+            <div class="sim-bar-label" id="simBarLabel">Sequence identity</div>
+            <div class="sim-bar-bg">
+              <div class="sim-bar-fill" id="simBarFill" style="width:0%"></div>
+            </div>
+          </div>
+
+          <!-- Aligned sequences -->
+          <div style="margin-top:20px;">
+            <div style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;">
+              Aligned Sequences
+            </div>
+            <div class="alignment-display" id="alignDisplay"></div>
+          </div>
+
+          <!-- Legend -->
+          <div class="legend">
+            <div class="legend-item">
+              <div class="legend-dot match"></div>
+              <span>Match</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot mismatch"></div>
+              <span>Mismatch</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot gap"></div>
+              <span>Gap (–)</span>
+            </div>
+          </div>
+
+        </div><!-- /alignment tab -->
+
+        <!-- ── Matrix Tab ────────────────────────────── -->
+        <div class="tab-pane" id="tab-matrix">
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px;letter-spacing:0.05em;">
+            Scoring matrix with highlighted traceback path (cyan cells). Rows = Sequence 1, Columns = Sequence 2.
+          </div>
+          <div class="matrix-wrapper">
+            <div id="matrixContainer"></div>
+          </div>
+        </div><!-- /matrix tab -->
+
+      </div><!-- /panel -->
+    </div><!-- /results section -->
+
+  </div><!-- /main-grid -->
+
+</div><!-- /app-wrapper -->
+
+<script src="algorithm.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
